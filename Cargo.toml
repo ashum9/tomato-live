@@ -1,0 +1,59 @@
+[package]
+name = "tomato-live"
+version = "0.1.0"
+edition = "2021"
+description = "High-concurrency food delivery order dispatch and live tracking backend"
+
+[dependencies]
+# Web & Async Runtime
+axum = { version = "0.8", features = ["macros", "ws"] }
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+tower = { version = "0.5", features = ["util", "limit", "timeout"] }
+tower-http = { version = "0.6", features = ["cors", "trace", "request-id", "compression-gzip", "timeout", "catch-panic", "propagate-header"] }
+async-stream = "0.3"
+futures-util = "0.3"
+
+# Persistence & Cache (pure rustls, runtime queries)
+sqlx = { version = "0.9", features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json", "migrate", "derive"] }
+redis = { version = "1.0", features = ["tokio-comp", "tokio-rustls-comp", "tls-rustls-webpki-roots", "connection-manager", "streams", "geospatial", "script"] }
+
+# OpenAPI 3.1 (/docs + /openapi.json)
+utoipa = { version = "6", features = ["axum_extras", "uuid", "chrono"] }
+utoipa-scalar = { version = "0.4", features = ["axum"] }
+
+# Serialization, IDs, Time, Spatial
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4", "v7", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+h3o = "0.12"
+regex = "1"
+
+# Auth & Crypto (pure Rust, constant-time HMAC verification)
+jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+subtle = "2"
+rand = "0.8"
+
+# LLM HTTP Client (M7 AI Support — pure rustls)
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+
+# Concurrency, Errors, Observability
+dashmap = "6"
+arc-swap = "1"
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+dotenvy = "0.15"
+
+[dev-dependencies]
+http-body-util = "0.1"
+
+[profile.release]
+lto = false
+codegen-units = 1
+strip = true

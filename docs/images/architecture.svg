@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 680" width="1280" height="680">
+  <defs>
+    <style>
+      .title { font-family: "Comic Sans MS", "Chalkboard SE", "Segoe Print", "Bradley Hand", "Virgil", sans-serif; font-size: 26px; font-weight: 700; fill: #1e293b; }
+      .subtitle { font-family: "Comic Sans MS", "Chalkboard SE", "Segoe Print", "Virgil", sans-serif; font-size: 13px; fill: #64748b; }
+      .col-hdr { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; fill: #94a3b8; text-transform: uppercase; }
+      .box-title { font-family: "Comic Sans MS", "Chalkboard SE", "Segoe Print", "Virgil", -apple-system, sans-serif; font-size: 15px; font-weight: 700; fill: #1e293b; }
+      .box-sub { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; font-size: 11.5px; fill: #475569; }
+      .edge-lbl { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; font-size: 11px; font-weight: 600; fill: #334155; }
+      .group-lbl { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; font-size: 11.5px; font-weight: 700; fill: #0f766e; }
+      .note { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; font-size: 11.5px; fill: #475569; }
+      .line { fill: none; stroke: #334155; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .line-soft { fill: none; stroke: #64748b; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 5 5; }
+    </style>
+
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#059669"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#d97706"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#7c3aed"/>
+    </marker>
+
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="2" dy="2.5" stdDeviation="0" flood-color="#e2e8f0" flood-opacity="1"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1280" height="680" fill="#ffffff"/>
+  <!-- Subtle dot grid -->
+  <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+    <circle cx="12" cy="12" r="0.9" fill="#e2e8f0"/>
+  </pattern>
+  <rect width="1280" height="680" fill="url(#dots)" opacity="0.65"/>
+
+  <!-- Header -->
+  <text x="52" y="54" class="title">Tomato Live Architecture</text>
+  <path d="M 52 64 Q 185 68 355 62" fill="none" stroke="#ff5a36" stroke-width="3" stroke-linecap="round"/>
+  <text x="52" y="86" class="subtitle">Single Rust binary (Axum + Tokio + SQLx) with async dispatch workers and free always-on cloud stores</text>
+
+  <!-- Column headers -->
+  <text x="150" y="132" text-anchor="middle" class="col-hdr">1. Entry</text>
+  <text x="455" y="132" text-anchor="middle" class="col-hdr">2. API &amp; Realtime</text>
+  <text x="775" y="132" text-anchor="middle" class="col-hdr">3. Async Workers</text>
+  <text x="1095" y="132" text-anchor="middle" class="col-hdr">4. Data Stores</text>
+
+  <!-- Single Binary dashed wrapper around Columns 2 & 3 -->
+  <rect x="325" y="148" width="585" height="430" rx="18" fill="#f8fafc" fill-opacity="0.55" stroke="#cbd5e1" stroke-width="1.8" stroke-dasharray="7 6"/>
+  <rect x="342" y="156" width="210" height="22" rx="6" fill="#ffffff"/>
+  <text x="350" y="171" class="box-sub" style="font-weight:700;fill:#64748b;font-size:10.5px;">RUST BINARY (RENDER FREE)</text>
+
+  <!-- Free / Never Expires dashed wrapper around Column 4 -->
+  <rect x="965" y="148" width="265" height="430" rx="18" fill="#f0fdf4" fill-opacity="0.45" stroke="#86efac" stroke-width="1.8" stroke-dasharray="7 6"/>
+  <rect x="985" y="156" width="166" height="22" rx="6" fill="#f0fdf4"/>
+  <text x="994" y="171" class="group-lbl">FREE &amp; NEVER EXPIRES</text>
+
+  <!-- ==================== COLUMN 1: ENTRY ==================== -->
+  <!-- Clients & Grader -->
+  <rect x="52" y="205" width="196" height="78" rx="12" fill="#f1f5f9" stroke="#334155" stroke-width="2" filter="url(#shadow)"/>
+  <text x="150" y="239" text-anchor="middle" class="box-title">Clients &amp; Grader</text>
+  <text x="150" y="261" text-anchor="middle" class="box-sub">Customers, Riders, Eval</text>
+
+  <!-- Radar UI -->
+  <rect x="52" y="336" width="196" height="78" rx="12" fill="#fef9c3" stroke="#ca8a04" stroke-width="2" filter="url(#shadow)"/>
+  <text x="150" y="370" text-anchor="middle" class="box-title">Radar UI at /</text>
+  <text x="150" y="392" text-anchor="middle" class="box-sub">Live Canvas + X-Ray feed</text>
+
+  <!-- Payment Webhook -->
+  <rect x="52" y="467" width="196" height="78" rx="12" fill="#ffe4e6" stroke="#e11d48" stroke-width="2" filter="url(#shadow)"/>
+  <text x="150" y="501" text-anchor="middle" class="box-title">Payment Webhook</text>
+  <text x="150" y="523" text-anchor="middle" class="box-sub">HMAC SHA-256 + replay guard</text>
+
+  <!-- ==================== COLUMN 2: API & REALTIME ==================== -->
+  <!-- Pub/Sub SSE Hub -->
+  <rect x="352" y="205" width="206" height="78" rx="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" filter="url(#shadow)"/>
+  <text x="455" y="239" text-anchor="middle" class="box-title">Pub/Sub SSE Hub</text>
+  <text x="455" y="261" text-anchor="middle" class="box-sub">SSE / WS live ETA stream</text>
+
+  <!-- Axum API + Rate Limiter -->
+  <rect x="352" y="336" width="206" height="78" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2" filter="url(#shadow)"/>
+  <text x="455" y="370" text-anchor="middle" class="box-title">Axum API + Limiter</text>
+  <text x="455" y="392" text-anchor="middle" class="box-sub">JWT, FSM, Lua GCRA, /docs</text>
+
+  <!-- AI Support -->
+  <rect x="352" y="467" width="206" height="78" rx="12" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" filter="url(#shadow)"/>
+  <text x="455" y="501" text-anchor="middle" class="box-title">AI Support</text>
+  <text x="455" y="523" text-anchor="middle" class="box-sub">5 read-only tools + fallback</text>
+
+  <!-- ==================== COLUMN 3: ASYNC PROCESSING ==================== -->
+  <!-- Redis Streams -->
+  <rect x="668" y="205" width="214" height="78" rx="12" fill="#ffedd5" stroke="#ea580c" stroke-width="2" filter="url(#shadow)"/>
+  <text x="775" y="239" text-anchor="middle" class="box-title">Redis Streams</text>
+  <text x="775" y="261" text-anchor="middle" class="box-sub">Queue backed by Upstash Redis</text>
+
+  <!-- Dispatch Workers -->
+  <rect x="668" y="336" width="214" height="78" rx="12" fill="#ede9fe" stroke="#6d28d9" stroke-width="2" filter="url(#shadow)"/>
+  <text x="775" y="370" text-anchor="middle" class="box-title">Dispatch Workers</text>
+  <text x="775" y="392" text-anchor="middle" class="box-sub">Batching + H3 surge scorer</text>
+
+  <!-- Sweepers -->
+  <rect x="668" y="467" width="214" height="78" rx="12" fill="#fee2e2" stroke="#dc2626" stroke-width="2" filter="url(#shadow)"/>
+  <text x="775" y="501" text-anchor="middle" class="box-title">Sweepers</text>
+  <text x="775" y="523" text-anchor="middle" class="box-sub">Expiry 250ms · Offline 1s · Surge 2s</text>
+
+  <!-- ==================== COLUMN 4: DATA STORES ==================== -->
+  <!-- Neon Postgres -->
+  <rect x="990" y="230" width="215" height="106" rx="14" fill="#dcfce7" stroke="#059669" stroke-width="2.2" filter="url(#shadow)"/>
+  <text x="1097" y="268" text-anchor="middle" class="box-title">PostgreSQL 16</text>
+  <text x="1097" y="289" text-anchor="middle" class="box-sub" style="font-weight:700;fill:#047857;">Neon (Free Tier)</text>
+  <text x="1097" y="311" text-anchor="middle" class="box-sub">Source of truth · Unique guards</text>
+
+  <!-- Upstash Redis -->
+  <rect x="990" y="410" width="215" height="106" rx="14" fill="#fef3c7" stroke="#d97706" stroke-width="2.2" filter="url(#shadow)"/>
+  <text x="1097" y="448" text-anchor="middle" class="box-title">Redis (TLS)</text>
+  <text x="1097" y="469" text-anchor="middle" class="box-sub" style="font-weight:700;fill:#b45309;">Upstash (Free Tier)</text>
+  <text x="1097" y="491" text-anchor="middle" class="box-sub">GEO · 60s TTL · Lua · Pub/Sub</text>
+
+  <!-- ==================== CLEAN NON-CROSSING CONNECTORS ==================== -->
+
+  <!-- 1. Clients <-> Pub/Sub SSE Hub (straight horizontal double-arrow) -->
+  <path d="M 248 244 L 350 244" fill="none" stroke="#0284c7" stroke-width="2" marker-start="url(#arrow-blue)" marker-end="url(#arrow-blue)"/>
+  <rect x="266" y="222" width="66" height="18" rx="4" fill="#ffffff"/>
+  <text x="299" y="235" text-anchor="middle" class="edge-lbl" style="fill:#0369a1;">SSE / WS</text>
+
+  <!-- 2. Clients -> Axum API (clean diagonal-free elbow through gutter) -->
+  <path d="M 248 265 L 274 265 Q 284 265 284 275 L 284 352 Q 284 362 294 362 L 350 362" class="line" marker-end="url(#arrow)"/>
+  <rect x="260" y="302" width="54" height="18" rx="4" fill="#ffffff"/>
+  <text x="287" y="315" text-anchor="middle" class="edge-lbl">REST</text>
+
+  <!-- 3. Radar UI -> Axum API (straight horizontal) -->
+  <path d="M 248 380 L 350 380" class="line" marker-end="url(#arrow)"/>
+  <rect x="275" y="362" width="52" height="14" rx="3" fill="#ffffff"/>
+  <text x="301" y="373" text-anchor="middle" class="edge-lbl" style="font-size:10px;fill:#64748b;">live poll</text>
+
+  <!-- 4. Payment Webhook -> Axum API (clean elbow up) -->
+  <path d="M 248 506 L 276 506 Q 286 506 286 496 L 286 410 Q 286 400 296 400 L 350 400" class="line" marker-end="url(#arrow)"/>
+  <rect x="256" y="446" width="58" height="18" rx="4" fill="#ffffff"/>
+  <text x="285" y="459" text-anchor="middle" class="edge-lbl" style="fill:#be123c;font-size:10px;">POST</text>
+
+  <!-- 5. Axum API -> Redis Streams (clean elbow in middle gutter) -->
+  <path d="M 558 355 L 604 355 Q 614 355 614 345 L 614 254 Q 614 244 624 244 L 666 244" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <rect x="590" y="294" width="48" height="18" rx="4" fill="#f8fafc"/>
+  <text x="614" y="307" text-anchor="middle" class="edge-lbl" style="fill:#c2410c;">XADD</text>
+
+  <!-- 6. Redis Streams -> Dispatch Workers (straight vertical down) -->
+  <path d="M 775 283 L 775 334" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <rect x="783" y="299" width="76" height="18" rx="4" fill="#f8fafc"/>
+  <text x="786" y="312" class="edge-lbl" style="fill:#6d28d9;font-size:10px;">XREADGROUP</text>
+
+  <!-- 7. Pub/Sub SSE Hub -> Upstash Redis (subtle clean top arch over Streams into right side? Keep inside gutter!) -->
+  <!-- Better: Axum API -> Dispatch Workers not needed; connect Column 3 directly to Column 4 cleanly! -->
+
+  <!-- 8. Dispatch Workers -> PostgreSQL 16 (clean upward elbow) -->
+  <path d="M 882 362 L 928 362 Q 938 362 938 352 L 938 293 Q 938 283 948 283 L 988 283" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <rect x="914" y="312" width="48" height="18" rx="4" fill="#ffffff"/>
+  <text x="938" y="325" text-anchor="middle" class="edge-lbl" style="fill:#047857;font-size:10px;">TX</text>
+
+  <!-- 9. Dispatch Workers -> Upstash Redis (clean downward elbow) -->
+  <path d="M 882 388 L 928 388 Q 938 388 938 398 L 938 432 Q 938 442 948 442 L 988 442" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <rect x="909" y="405" width="58" height="18" rx="4" fill="#ffffff"/>
+  <text x="938" y="418" text-anchor="middle" class="edge-lbl" style="fill:#b45309;font-size:10px;">GEO</text>
+
+  <!-- 10. Sweepers -> Upstash Redis (clean horizontal) -->
+  <path d="M 882 496 L 988 496" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <rect x="911" y="475" width="54" height="17" rx="4" fill="#ffffff"/>
+  <text x="938" y="487" text-anchor="middle" class="edge-lbl" style="fill:#b45309;font-size:10px;">TTL</text>
+
+  <!-- 11. Axum API -> AI Support (straight vertical down) -->
+  <path d="M 455 445 L 455 465" fill="none" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <text x="464" y="459" class="edge-lbl" style="fill:#6d28d9;font-size:9.5px;">/support/ask</text>
+
+  <!-- 12. AI Support -> Data Stores (clean single bottom bus under Sweepers, ZERO crossings!) -->
+  <path d="M 455 545 L 455 562 Q 455 572 465 572 L 1097 572 Q 1107 572 1107 562 L 1107 518" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrow-purple)"/>
+  <rect x="646" y="562" width="218" height="18" rx="4" fill="#ffffff"/>
+  <text x="755" y="575" text-anchor="middle" class="edge-lbl" style="fill:#6d28d9;font-size:10.5px;">read-only tool queries (PG + Redis)</text>
+
+  <!-- 13. Clean pill badges for Axum API DB/Redis access -->
+  <rect x="352" y="421" width="118" height="19" rx="5" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+  <text x="411" y="434" text-anchor="middle" style="font-family:-apple-system,sans-serif;font-size:9.5px;font-weight:600;fill:#047857;">ACID TX → Neon PG</text>
+  <rect x="476" y="421" width="82" height="19" rx="5" fill="#fef3c7" stroke="#fcd34d" stroke-width="1"/>
+  <text x="517" y="434" text-anchor="middle" style="font-family:-apple-system,sans-serif;font-size:9.5px;font-weight:600;fill:#b45309;">Lua → Redis</text>
+
+  <!-- 14. Clean note on Sweepers for PG -->
+  <text x="938" y="514" text-anchor="middle" style="font-family:-apple-system,sans-serif;font-size:9.5px;fill:#64748b;">+ PG sync</text>
+
+  <!-- Footer: Keepalive Pinger -->
+  <rect x="52" y="604" width="1178" height="48" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <circle cx="80" cy="628" r="7" fill="#10b981"/>
+  <text x="98" y="633" class="note" style="font-weight:700;fill:#1e293b;">Free Always-Up Setup:</text>
+  <text x="250" y="633" class="note">GitHub Actions pings</text>
+  <rect x="387" y="618" width="66" height="20" rx="5" fill="#e2e8f0"/>
+  <text x="420" y="632" text-anchor="middle" style="font-family:ui-monospace,Menlo,monospace;font-size:11px;fill:#0f172a;">/healthz</text>
+  <text x="462" y="633" class="note">every 10 min so Render Free stays warm  ·  Neon &amp; Upstash never expire past Jan 31  ·  300 orders / 100 riders in 2.43s (0 double assigns)</text>
+</svg>

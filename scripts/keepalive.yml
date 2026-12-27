@@ -1,0 +1,14 @@
+name: Keepalive Pinger
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: vars.KEEPALIVE_URL != ''
+    steps:
+      - name: Ping health endpoint
+        run: curl -fsS --max-time 20 "${{ vars.KEEPALIVE_URL }}/healthz"
