@@ -3,6 +3,7 @@ services:
     name: tomato-live
     runtime: docker
     plan: free
+    region: singapore
     dockerfilePath: ./Dockerfile
     healthCheckPath: /healthz
     envVars:
