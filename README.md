@@ -130,7 +130,7 @@ curl -X POST https://<YOUR_LIVE_URL>/api/payments/webhook \
 
 ## Hosting setup (free past Jan 31)
 
-Render free Postgres expires after 30 days, which would cut off before Jan 31. So the setup here uses **Render Free** for the Rust container (with [render.yaml](render.yaml)), **Neon Free** for Postgres (does not expire), and **Upstash Free** for Redis over TLS (`rediss://...`, also does not expire). To stop Render from sleeping after 15 idle minutes, [.github/workflows/keepalive.yml](.github/workflows/keepalive.yml) pings `/healthz` every 10 minutes once you add the `KEEPALIVE_URL` repo variable.
+Render free Postgres expires after 30 days, which would cut off before Jan 31. So the setup here uses **Render Free** for the Rust container (with [render.yaml](render.yaml)), **Neon Free** for Postgres (does not expire), and **Upstash Free** for Redis over TLS (`rediss://...`, also does not expire). To stop Render from sleeping after 15 idle minutes, copy [scripts/keepalive.yml](scripts/keepalive.yml) to `.github/workflows/keepalive.yml` (or add an UptimeRobot / cron-job.org monitor) and point it at `/healthz` every 10 minutes once you add the `KEEPALIVE_URL` repo variable.
 
 ## Architecture doc
 
