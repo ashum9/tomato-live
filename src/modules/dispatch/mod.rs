@@ -68,9 +68,10 @@ pub async fn run_dispatch_worker(
         tracing::info!(consumer = %consumer_name, "Dispatch worker started");
         let opts = StreamReadOptions::default()
             .group(DISPATCH_GROUP, &consumer_name)
-            .count(8)
-            .block(1500);
+            .count(16)
+            .block(55_000);
 
+        let mut err_backoff_secs = 2u64;
         loop {
             state.metrics.worker_heartbeat_epoch_ms.store(
                 Utc::now().timestamp_millis() as u64,
@@ -86,9 +87,17 @@ pub async fn run_dispatch_worker(
             let reply = tokio::select! {
                 _ = shutdown.cancelled() => return,
                 res = read_fut => match res {
-                    Ok(r) => r,
+                    Ok(r) => {
+                        err_backoff_secs = 2;
+                        r
+                    }
                     Err(e) => {
-                        tracing::warn!(consumer = %consumer_name, error = %e, "XREADGROUP error, reconnecting");
+                        tracing::warn!(consumer = %consumer_name, backoff_secs = err_backoff_secs, error = %e, "XREADGROUP error, backing off");
+                        tokio::select! {
+                            _ = shutdown.cancelled() => return,
+                            _ = tokio::time::sleep(Duration::from_secs(err_backoff_secs)) => {}
+                        }
+                        err_backoff_secs = (err_backoff_secs * 2).min(30);
                         break;
                     }
                 }
@@ -481,10 +490,16 @@ async fn dispatch_single_order_locked(
         } else if saw_at_capacity || saw_any_online {
             let prio = order_dispatch_priority(surge_mult, wait_secs);
             let _ = add_waiting_order(&state.redis, order_id, prio).await;
+            state
+                .waiting_orders_live
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             "WAITING_CAPACITY"
         } else {
             let prio = order_dispatch_priority(surge_mult, wait_secs);
             let _ = add_waiting_order(&state.redis, order_id, prio).await;
+            state
+                .waiting_orders_live
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             "NO_RIDERS_ONLINE"
         };
 
@@ -617,6 +632,10 @@ async fn dispatch_single_order_locked(
         let _ = register_offer_timeout(&state.redis, offer_id, expires_at_ms).await;
         let _ = remove_waiting_order(&state.redis, order_id).await;
         state
+            .pending_offers_live
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        state.offer_notify.notify_one();
+        state
             .metrics
             .offers_created
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -728,12 +747,57 @@ async fn record_decision(
     );
 }
 
-/// 250ms Offer Timeout Sweeper — race-free against accept at t=29.999s!
+/// Offer Timeout Sweeper — sleeps with ZERO Redis/PG calls when no pending offers exist;
+/// polls at 250ms whenever active offers are in flight (sub-second 30s expiry!).
 pub async fn run_offer_expiry_sweeper(state: Arc<AppState>, shutdown: CancellationToken) {
     let mut tick = tokio::time::interval(Duration::from_millis(250));
     let mut pg_tick = 0u32;
 
+    // Seed live counter from DB once on startup
+    let initial_pending: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM dispatch_offers WHERE status = 'PENDING'",
+    )
+    .fetch_one(&state.db)
+    .await
+    .unwrap_or(0);
+    state
+        .pending_offers_live
+        .store(initial_pending.max(0) as u64, std::sync::atomic::Ordering::Relaxed);
+
     loop {
+        if state
+            .pending_offers_live
+            .load(std::sync::atomic::Ordering::Relaxed)
+            == 0
+        {
+            tokio::select! {
+                _ = shutdown.cancelled() => break,
+                _ = state.offer_notify.notified() => {}
+                _ = tokio::time::sleep(Duration::from_secs(60)) => {}
+            }
+            if shutdown.is_cancelled() {
+                break;
+            }
+            if state
+                .pending_offers_live
+                .load(std::sync::atomic::Ordering::Relaxed)
+                == 0
+            {
+                let db_cnt: i64 = sqlx::query_scalar(
+                    "SELECT COUNT(*) FROM dispatch_offers WHERE status = 'PENDING'",
+                )
+                .fetch_one(&state.db)
+                .await
+                .unwrap_or(0);
+                if db_cnt == 0 {
+                    continue;
+                }
+                state
+                    .pending_offers_live
+                    .store(db_cnt as u64, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
+
         tokio::select! {
             _ = shutdown.cancelled() => break,
             _ = tick.tick() => {
@@ -753,8 +817,7 @@ pub async fn run_offer_expiry_sweeper(state: Arc<AppState>, shutdown: Cancellati
                     .filter_map(|s| Uuid::parse_str(&s).ok())
                     .collect();
 
-                // Every 2s also scan Postgres as durability safety net
-                if pg_tick % 8 == 0 {
+                if pg_tick % 4 == 0 {
                     let db_expired: Vec<(Uuid,)> = sqlx::query_as(
                         "SELECT id FROM dispatch_offers WHERE status = 'PENDING' AND expires_at <= now() LIMIT 100",
                     )
@@ -766,6 +829,15 @@ pub async fn run_offer_expiry_sweeper(state: Arc<AppState>, shutdown: Cancellati
                             candidate_uuids.push(id);
                         }
                     }
+                    let remaining: i64 = sqlx::query_scalar(
+                        "SELECT COUNT(*) FROM dispatch_offers WHERE status = 'PENDING'",
+                    )
+                    .fetch_one(&state.db)
+                    .await
+                    .unwrap_or(0);
+                    state
+                        .pending_offers_live
+                        .store(remaining.max(0) as u64, std::sync::atomic::Ordering::Relaxed);
                 }
 
                 for offer_id in candidate_uuids {
@@ -847,14 +919,25 @@ async fn expire_single_offer(
     Ok(())
 }
 
-/// 1s Offline Rider Sweeper — detects silent >60s riders and immediately reclaims pending offers.
+/// 1s Offline Rider Sweeper — checks in-memory heartbeat mirror first so idle Redis commands = 0!
 pub async fn run_offline_sweeper(state: Arc<AppState>, shutdown: CancellationToken) {
-    let mut tick = tokio::time::interval(Duration::from_secs(1));
+    let mut tick = tokio::time::interval(Duration::from_secs(2));
+    let mut redis_sync_tick = 0u32;
     loop {
         tokio::select! {
             _ = shutdown.cancelled() => break,
             _ = tick.tick() => {
+                redis_sync_tick += 1;
+                // Only touch Redis when local online rider timestamps actually expired (or every 60s safety sweep).
                 let cutoff_ms = Utc::now().timestamp_millis() - (state.config.rider_offline_seconds * 1000);
+                let has_local_expired = state
+                    .online_riders_live
+                    .iter()
+                    .any(|e| *e.value() <= cutoff_ms);
+                if !has_local_expired && redis_sync_tick % 30 != 0 {
+                    continue;
+                }
+
                 let mut conn = state.redis.conn();
                 let stale_ids: Vec<String> = pop_expired_zset_script()
                     .key(KEY_RIDERS_HEARTBEATS)
@@ -866,7 +949,6 @@ pub async fn run_offline_sweeper(state: Arc<AppState>, shutdown: CancellationTok
 
                 for id_s in stale_ids {
                     let Ok(rider_id) = Uuid::parse_str(&id_s) else { continue; };
-                    // Confirm alive key is genuinely expired before marking offline
                     let alive: i32 = redis::cmd("EXISTS")
                         .arg(key_rider_alive(rider_id))
                         .query_async(&mut conn)
@@ -875,6 +957,7 @@ pub async fn run_offline_sweeper(state: Arc<AppState>, shutdown: CancellationTok
                     if alive == 1 {
                         continue;
                     }
+                    state.online_riders_live.remove(&rider_id);
                     let _: Result<i64, _> = redis::cmd("ZREM")
                         .arg(KEY_RIDERS_GEO)
                         .arg(&id_s)
@@ -895,7 +978,6 @@ pub async fn run_offline_sweeper(state: Arc<AppState>, shutdown: CancellationTok
                         .riders_marked_offline
                         .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 
-                    // Immediately reclaim any pending offers on the offline rider!
                     let pending_offers: Vec<(Uuid,)> = sqlx::query_as(
                         "SELECT id FROM dispatch_offers WHERE rider_id = $1 AND status = 'PENDING'",
                     )
@@ -912,9 +994,10 @@ pub async fn run_offline_sweeper(state: Arc<AppState>, shutdown: CancellationTok
     }
 }
 
-/// Retry pump + waiting priority wakeup + XAUTOCLAIM recovery + 2s Postgres safety reconciler.
+/// Retry pump + waiting priority wakeup + XAUTOCLAIM recovery + Postgres safety reconciler.
+/// Idle-safe: avoids hammering Redis when no waiting/retry orders exist.
 pub async fn run_reconciler_and_retry_pump(state: Arc<AppState>, shutdown: CancellationToken) {
-    let mut tick = tokio::time::interval(Duration::from_millis(500));
+    let mut tick = tokio::time::interval(Duration::from_secs(2));
     let mut cycle = 0u32;
     loop {
         tokio::select! {
@@ -925,29 +1008,29 @@ pub async fn run_reconciler_and_retry_pump(state: Arc<AppState>, shutdown: Cance
             _ = tick.tick() => {
                 cycle += 1;
                 let now_ms = Utc::now().timestamp_millis();
-                let mut conn = state.redis.conn();
 
-                // 1. Pop due delayed retries
-                let due_retries: Vec<String> = pop_expired_zset_script()
-                    .key(KEY_RETRY_DELAYED)
-                    .arg(now_ms)
-                    .arg(100i64)
-                    .invoke_async(&mut conn)
-                    .await
-                    .unwrap_or_default();
-                for oid_s in due_retries {
-                    if let Ok(oid) = Uuid::parse_str(&oid_s) {
-                        let _ = enqueue_dispatch_job(&state.redis, oid, "DELAYED_RETRY").await;
+                if state.waiting_orders_live.load(std::sync::atomic::Ordering::Relaxed) > 0 || cycle % 15 == 0 {
+                    let mut conn = state.redis.conn();
+                    let due_retries: Vec<String> = pop_expired_zset_script()
+                        .key(KEY_RETRY_DELAYED)
+                        .arg(now_ms)
+                        .arg(100i64)
+                        .invoke_async(&mut conn)
+                        .await
+                        .unwrap_or_default();
+                    for oid_s in due_retries {
+                        if let Ok(oid) = Uuid::parse_str(&oid_s) {
+                            let _ = enqueue_dispatch_job(&state.redis, oid, "DELAYED_RETRY").await;
+                        }
+                    }
+                    if state.waiting_orders_live.load(std::sync::atomic::Ordering::Relaxed) > 0 {
+                        pump_waiting_orders(&state).await;
                     }
                 }
 
-                // 2. Periodically wake waiting priority queue
-                if cycle % 4 == 0 {
-                    pump_waiting_orders(&state).await;
-                }
-
-                // 3. Every 5s: XAUTOCLAIM orphaned stream entries from stalled workers
-                if cycle % 10 == 0 {
+                // Every 60s: XAUTOCLAIM orphaned stream entries from stalled workers
+                if cycle % 30 == 0 {
+                    let mut conn = state.redis.conn();
                     let _: Result<redis::Value, _> = redis::cmd("XAUTOCLAIM")
                         .arg(KEY_DISPATCH_STREAM)
                         .arg(DISPATCH_GROUP)
@@ -960,8 +1043,8 @@ pub async fn run_reconciler_and_retry_pump(state: Arc<AppState>, shutdown: Cance
                         .await;
                 }
 
-                // 4. Every 2s: Postgres durability reconciler catches any READY unassigned order
-                if cycle % 4 == 0 {
+                // Every 6s: Postgres durability reconciler catches any READY unassigned order
+                if cycle % 3 == 0 {
                     let stranded: Vec<(Uuid,)> = sqlx::query_as(
                         r#"
                         SELECT o.id FROM orders o
@@ -980,8 +1063,14 @@ pub async fn run_reconciler_and_retry_pump(state: Arc<AppState>, shutdown: Cance
                     .await
                     .unwrap_or_default();
 
-                    for (oid,) in stranded {
-                        let _ = enqueue_dispatch_job(&state.redis, oid, "PG_RECONCILER").await;
+                    if stranded.is_empty() {
+                        state
+                            .waiting_orders_live
+                            .store(0, std::sync::atomic::Ordering::Relaxed);
+                    } else {
+                        for (oid,) in stranded {
+                            let _ = enqueue_dispatch_job(&state.redis, oid, "PG_RECONCILER").await;
+                        }
                     }
                 }
             }
@@ -998,6 +1087,11 @@ async fn pump_waiting_orders(state: &Arc<AppState>) {
         .query_async(&mut conn)
         .await
         .unwrap_or_default();
+    if waiting.is_empty() {
+        state
+            .waiting_orders_live
+            .store(0, std::sync::atomic::Ordering::Relaxed);
+    }
     for oid_s in waiting {
         if let Ok(oid) = Uuid::parse_str(&oid_s) {
             let _ = enqueue_dispatch_job(&state.redis, oid, "CAPACITY_WAKE").await;
@@ -1005,9 +1099,10 @@ async fn pump_waiting_orders(state: &Arc<AppState>) {
     }
 }
 
-/// 2s drift-free H3 Resolution 8 surge aggregator with 1-ring spatial smoothing & EMA hysteresis.
+/// Drift-free H3 Resolution 8 surge aggregator (skips Redis SET when idle / unchanged!).
 pub async fn run_surge_aggregator(state: Arc<AppState>, shutdown: CancellationToken) {
-    let mut tick = tokio::time::interval(Duration::from_secs(2));
+    let mut tick = tokio::time::interval(Duration::from_secs(5));
+    let mut last_had_cells = false;
     loop {
         tokio::select! {
             _ = shutdown.cancelled() => break,
@@ -1058,20 +1153,27 @@ pub async fn run_surge_aggregator(state: Arc<AppState>, shutdown: CancellationTo
                     }
                 }
 
+                let has_cells = !raw_demand.is_empty() || !raw_supply.is_empty();
+                if !has_cells && !last_had_cells {
+                    continue;
+                }
+                last_had_cells = has_cells;
+
                 let prev = state.surge.load_full();
                 let next = compute_surge_snapshot(&raw_demand, &raw_supply, &prev);
                 state.metrics.set_peak_surge(next.peak_multiplier);
 
-                // Cache snapshot in Redis hash for observability
-                let mut conn = state.redis.conn();
-                if let Ok(json_str) = serde_json::to_string(&next.cells.values().collect::<Vec<_>>()) {
-                    let _: Result<(), _> = redis::cmd("SET")
-                        .arg(KEY_SURGE_CELLS)
-                        .arg(&json_str)
-                        .arg("EX")
-                        .arg(60)
-                        .query_async(&mut conn)
-                        .await;
+                if has_cells {
+                    let mut conn = state.redis.conn();
+                    if let Ok(json_str) = serde_json::to_string(&next.cells.values().collect::<Vec<_>>()) {
+                        let _: Result<(), _> = redis::cmd("SET")
+                            .arg(KEY_SURGE_CELLS)
+                            .arg(&json_str)
+                            .arg("EX")
+                            .arg(60)
+                            .query_async(&mut conn)
+                            .await;
+                    }
                 }
 
                 state.surge.store(Arc::new(next));

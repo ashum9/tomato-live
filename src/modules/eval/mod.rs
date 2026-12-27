@@ -267,6 +267,7 @@ pub async fn create_eval_actors(
                 .arg(h3_cell)
                 .invoke_async(&mut conn)
                 .await;
+            state.online_riders_live.insert(rid, now_ms);
         }
         state.capacity_notify.notify_waiters();
     }

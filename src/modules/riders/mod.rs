@@ -260,6 +260,9 @@ pub async fn update_rider_location(
         .await?;
 
     state
+        .online_riders_live
+        .insert(rider_id, now_ms);
+    state
         .metrics
         .rider_pings
         .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
