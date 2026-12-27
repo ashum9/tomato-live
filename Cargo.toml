@@ -17,6 +17,7 @@ futures-util = "0.3"
 # Persistence & Cache (pure rustls, runtime queries)
 sqlx = { version = "0.9", features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json", "migrate", "derive"] }
 redis = { version = "1.0", features = ["tokio-comp", "tokio-rustls-comp", "tls-rustls-webpki-roots", "connection-manager", "streams", "geospatial", "script"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 
 # OpenAPI 3.1 (/docs + /openapi.json)
 utoipa = { version = "6", features = ["axum_extras", "uuid", "chrono"] }
