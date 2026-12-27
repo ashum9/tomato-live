@@ -99,7 +99,7 @@
   <!-- Redis Streams -->
   <rect x="668" y="205" width="214" height="78" rx="12" fill="#ffedd5" stroke="#ea580c" stroke-width="2" filter="url(#shadow)"/>
   <text x="775" y="239" text-anchor="middle" class="box-title">Redis Streams</text>
-  <text x="775" y="261" text-anchor="middle" class="box-sub">Queue backed by Upstash Redis</text>
+  <text x="775" y="261" text-anchor="middle" class="box-sub">Queue backed by Valkey / Redis</text>
 
   <!-- Dispatch Workers -->
   <rect x="668" y="336" width="214" height="78" rx="12" fill="#ede9fe" stroke="#6d28d9" stroke-width="2" filter="url(#shadow)"/>
@@ -118,10 +118,10 @@
   <text x="1097" y="289" text-anchor="middle" class="box-sub" style="font-weight:700;fill:#047857;">Neon (Free Tier)</text>
   <text x="1097" y="311" text-anchor="middle" class="box-sub">Source of truth · Unique guards</text>
 
-  <!-- Upstash Redis -->
+  <!-- Render Key Value (Valkey) -->
   <rect x="990" y="410" width="215" height="106" rx="14" fill="#fef3c7" stroke="#d97706" stroke-width="2.2" filter="url(#shadow)"/>
-  <text x="1097" y="448" text-anchor="middle" class="box-title">Redis (TLS)</text>
-  <text x="1097" y="469" text-anchor="middle" class="box-sub" style="font-weight:700;fill:#b45309;">Upstash (Free Tier)</text>
+  <text x="1097" y="448" text-anchor="middle" class="box-title">Valkey 8.1 / Redis</text>
+  <text x="1097" y="469" text-anchor="middle" class="box-sub" style="font-weight:700;fill:#b45309;">Render Key Value (Free)</text>
   <text x="1097" y="491" text-anchor="middle" class="box-sub">GEO · 60s TTL · Lua · Pub/Sub</text>
 
   <!-- ==================== CLEAN NON-CROSSING CONNECTORS ==================== -->
@@ -199,5 +199,5 @@
   <text x="250" y="633" class="note">GitHub Actions pings</text>
   <rect x="387" y="618" width="66" height="20" rx="5" fill="#e2e8f0"/>
   <text x="420" y="632" text-anchor="middle" style="font-family:ui-monospace,Menlo,monospace;font-size:11px;fill:#0f172a;">/healthz</text>
-  <text x="462" y="633" class="note">every 10 min so Render Free stays warm  ·  Neon &amp; Upstash never expire past Jan 31  ·  300 orders / 100 riders in 2.43s (0 double assigns)</text>
+  <text x="462" y="633" class="note">every 5 min so Render Free stays warm  ·  Neon &amp; Valkey (no cmd cap) in Singapore  ·  29/29 live checks passing (0 double assigns)</text>
 </svg>

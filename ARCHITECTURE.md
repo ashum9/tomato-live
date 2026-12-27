@@ -200,7 +200,7 @@ Running 100 riders and 300 orders from one IP will immediately trip a naive IP l
 | Redis sockets | Shared manager, separate worker & Pub/Sub conns | Putting blocking `XREADGROUP` on a shared multiplexed connection stalls normal API calls. Splitting them avoids that completely. |
 | SSE router | Isolated sub router (no gzip, no timeout) | Global timeouts kill open tracking streams and gzip buffers small chunks. |
 | AI support | LLM loop + deterministic fallback | Uses real OpenAI compatible tool calling when `LLM_API_KEY` is set, and falls back to the exact same 5 read only DB/Redis tools when no key exists or the model times out. |
-| Hosting | Render Free + Neon + Upstash + pinger | Render free Postgres disappears after 30 days, which misses Jan 31. Neon and Upstash do not expire, and a 10 minute `/healthz` ping keeps Render awake for free. |
+| Hosting | Render Free + Neon + Render Key Value + pinger | Render free Postgres disappears after 30 days, which misses Jan 31. Neon never expires, Render Free Key Value (Valkey 8.1) has no monthly command cap, and a 5 minute `/healthz` ping keeps Render awake for free. |
 | UI | Baked in HTML5 Canvas at `/` | No separate frontend repo or build pipeline needed, and reviewers see live data the moment they click the link. |
 
 ## Quick scale sanity check
